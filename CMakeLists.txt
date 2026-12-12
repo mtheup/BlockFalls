@@ -1,3 +1,4 @@
+
 cmake_minimum_required(VERSION 3.20)
 project(MiniBrickHill VERSION 1.0.0 LANGUAGES CXX)
 
@@ -30,12 +31,25 @@ FetchContent_Declare(
     GIT_REPOSITORY https://github.com/Dav1dde/glad.git
     GIT_TAG v2.0.8
 )
-FetchContent_MakeAvailable(glad)
+
+FetchContent_GetProperties(glad)
+if(NOT glad_POPULATED)
+    FetchContent_Populate(glad)
+endif()
+
+add_subdirectory(${glad_SOURCE_DIR}/cmake ${glad_BINARY_DIR})
 
 glad_add_library(glad_gl_core_33 REPRODUCIBLE API gl:core=3.3)
 
 add_executable(MiniBrickHill src/main.cpp)
-target_link_libraries(MiniBrickHill PRIVATE glfw glm::glm glad_gl_core_33)
+
+target_link_libraries(
+    MiniBrickHill
+    PRIVATE
+    glfw
+    glm::glm
+    glad_gl_core_33
+)
 
 if(WIN32)
     target_link_libraries(MiniBrickHill PRIVATE opengl32)
