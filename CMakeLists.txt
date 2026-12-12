@@ -27,36 +27,41 @@ FetchContent_Declare(
     GIT_TAG 1.0.1
 )
 
-FetchContent_MakeAvailable(glfw glm)
-
-# GLAD 2 - download pre-generated source files
+# GLAD
 FetchContent_Declare(
-    glad_files
-    URL https://github.com/Dav1dde/glad/releases/download/v2.0.8/glad.zip
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    glad
+    GIT_REPOSITORY https://github.com/Dav1dde/glad.git
+    GIT_TAG v2.0.8
 )
 
-FetchContent_MakeAvailable(glad_files)
+FetchContent_MakeAvailable(glfw glm glad)
 
-# Find generated GLAD files
-find_path(GLAD_INCLUDE_DIR
-    glad/gl.h
-    PATHS ${glad_files_SOURCE_DIR}/include
-    NO_DEFAULT_PATH
+# Use the same Python selected by the workflow
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+set(Python_EXECUTABLE "${Python3_EXECUTABLE}")
+set(PYTHON_EXECUTABLE "${Python3_EXECUTABLE}"
+    CACHE FILEPATH "Python for GLAD" FORCE)
+
+execute_process(
+    COMMAND "${Python3_EXECUTABLE}" -c "import jinja2"
+    RESULT_VARIABLE JINJA_RESULT
 )
 
-find_file(GLAD_SOURCE
-    gl.c
-    PATHS ${glad_files_SOURCE_DIR}/src
-    NO_DEFAULT_PATH
-)
-
-if(NOT GLAD_INCLUDE_DIR OR NOT GLAD_SOURCE)
-    message(FATAL_ERROR "GLAD generated files were not found.")
+if(NOT JINJA_RESULT EQUAL 0)
+    message(FATAL_ERROR "Jinja2 is missing from the selected Python.")
 endif()
 
-add_library(glad STATIC ${GLAD_SOURCE})
-target_include_directories(glad PUBLIC ${GLAD_INCLUDE_DIR})
+# GLAD CMake integration
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+add_subdirectory("${glad_SOURCE_DIR}/cmake" "${glad_BINARY_DIR}/cmake")
+
+glad_add_library(
+    glad_gl_core_33
+    STATIC
+    REPRODUCIBLE
+    API gl:core=3.3
+)
 
 # Game
 add_executable(BlockFalls
@@ -66,7 +71,7 @@ add_executable(BlockFalls
 target_link_libraries(BlockFalls PRIVATE
     glfw
     glm::glm
-    glad
+    glad_gl_core_33
 )
 
 if(WIN32)
