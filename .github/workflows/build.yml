@@ -11,31 +11,14 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Install Python dependencies
-        shell: pwsh
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install jinja2
-          python -c "import jinja2; print(jinja2.__version__)"
-
-      - name: Install CMake and Ninja
+      - name: Setup CMake
         uses: lukka/get-cmake@latest
 
-      - name: Configure CMake
-        shell: pwsh
-        run: |
-          cmake -E rm -rf build
-          cmake -S . -B build -G Ninja `
-            -DCMAKE_BUILD_TYPE=Release `
-            -DPython3_EXECUTABLE="$(python -c 'import sys; print(sys.executable)')"
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
         run: cmake --build build --config Release --parallel
